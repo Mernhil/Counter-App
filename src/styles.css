@@ -139,3 +139,8 @@ select { width: auto; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
 .seg button { border: 0; background: none; padding: 0.5rem 1rem; text-transform: capitalize; }
 .seg button.on { background: var(--accent); color: #fff; }
+
+.goal { margin: 0 0 0.5rem; font-size: 0.85rem; text-align: center; }
+.goal.ok { color: var(--c); }
+.goal.miss { color: var(--muted); }
+.goal b { color: var(--text); }

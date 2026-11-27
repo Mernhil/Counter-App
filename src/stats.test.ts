@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averagePerDay, byHour, byWeekday, countToday, dailySeries, streaks, trend7, weekVsLastWeek } from './stats'
+import { averagePerDay, byHour, byWeekday, countToday, dailySeries, goalMet, goalStreak, streaks, trend7, weekVsLastWeek } from './stats'
 
 // Local-time helper; 2026-03-04 is a Wednesday.
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
@@ -70,5 +70,39 @@ describe('stats', () => {
     it('returns null change when previous is zero', () => {
       expect(trend7([at(2026, 3, 4)], NOW).changePct).toBeNull()
     })
+  })
+})
+
+describe('goals', () => {
+  it('checks min and max goals', () => {
+    expect(goalMet(3, { type: 'min', target: 3 })).toBe(true)
+    expect(goalMet(2, { type: 'min', target: 3 })).toBe(false)
+    expect(goalMet(3, { type: 'max', target: 3 })).toBe(true)
+    expect(goalMet(4, { type: 'max', target: 3 })).toBe(false)
+  })
+
+  it('min streak: today unmet does not break it yet', () => {
+    const goal = { type: 'min', target: 2 } as const
+    const ts = [at(2026, 3, 3), at(2026, 3, 3), at(2026, 3, 2), at(2026, 3, 2), at(2026, 3, 4)]
+    expect(goalStreak(ts, goal, at(2026, 3, 1), NOW)).toBe(2)
+    // today reaching the target extends it
+    expect(goalStreak([...ts, at(2026, 3, 4, 14)], goal, at(2026, 3, 1), NOW)).toBe(3)
+  })
+
+  it('min streak breaks on an unmet past day', () => {
+    const goal = { type: 'min', target: 1 } as const
+    expect(goalStreak([at(2026, 3, 4), at(2026, 3, 2)], goal, at(2026, 3, 1), NOW)).toBe(1)
+  })
+
+  it('max streak counts empty days and breaks when exceeded', () => {
+    const goal = { type: 'max', target: 1 } as const
+    expect(goalStreak([], goal, at(2026, 3, 1), NOW)).toBe(4)
+    expect(goalStreak([at(2026, 3, 2), at(2026, 3, 2)], goal, at(2026, 3, 1), NOW)).toBe(2)
+    // exceeded today -> 0
+    expect(goalStreak([at(2026, 3, 4), at(2026, 3, 4, 14)], goal, at(2026, 3, 1), NOW)).toBe(0)
+  })
+
+  it('does not look back before `since`', () => {
+    expect(goalStreak([], { type: 'max', target: 0 }, at(2026, 3, 3), NOW)).toBe(2)
   })
 })

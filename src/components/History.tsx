@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { addTap, deleteCounter, deleteTap, updateCounter, updateTap } from '../db'
+import { addTap, deleteCounter, deleteTap, moveCounter, updateCounter, updateTap } from '../db'
 import { useCounters, useTapsByCounter } from '../hooks'
 import type { Tap } from '../types'
 import { CounterForm } from './CounterForm'
@@ -64,6 +64,8 @@ export function History({ counterId, onBack }: { counterId: string; onBack: () =
         <CounterForm
           title="Edit counter"
           initial={counter}
+          onMoveUp={counters[0].id !== counter.id ? () => moveCounter(counter.id, 'up') : undefined}
+          onMoveDown={counters[counters.length - 1].id !== counter.id ? () => moveCounter(counter.id, 'down') : undefined}
           onClose={() => setEditingCounter(false)}
           onSave={async (v) => {
             await updateCounter(counter.id, v)

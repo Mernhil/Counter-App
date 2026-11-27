@@ -3,11 +3,13 @@ import {
   differenceInCalendarDays,
   endOfDay,
   format,
+  isSameDay,
   startOfDay,
   startOfMonth,
   startOfWeek,
   subDays,
 } from 'date-fns'
+import type { Goal } from './types'
 
 /** Timestamps are ms since epoch; all functions use the local time zone. */
 export type Timestamps = number[]
@@ -140,4 +142,24 @@ export function trend7(ts: Timestamps, now = Date.now()): Comparison {
 
 export function monthKey(t: number) {
   return format(t, 'yyyy-MM')
+}
+
+export function goalMet(count: number, goal: Goal): boolean {
+  return goal.type === 'min' ? count >= goal.target : count <= goal.target
+}
+
+/**
+ * Consecutive days (ending today) on which the goal was met, going back no further than `since`.
+ * Today does not break a 'min' streak while it is still unmet (the day is not over yet).
+ */
+export function goalStreak(ts: Timestamps, goal: Goal, since: number, now = Date.now()): number {
+  const by = countsByDay(ts)
+  const today = startOfDay(now)
+  const start = startOfDay(since)
+  let n = 0
+  for (let d = today; d >= start; d = subDays(d, 1)) {
+    if (goalMet(by.get(dayKey(d.getTime())) ?? 0, goal)) n++
+    else if (!(n === 0 && isSameDay(d, today) && goal.type === 'min')) break
+  }
+  return n
 }

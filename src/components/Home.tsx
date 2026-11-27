@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { addCounter, addTap, undoLastTap, updateTap } from '../db'
 import { timeSince } from '../format'
 import { useCounters, useNow, useTapsByCounter } from '../hooks'
-import { countToday, lastTapTime, streaks } from '../stats'
+import { countToday, goalMet, goalStreak, lastTapTime, streaks } from '../stats'
 import type { Counter } from '../types'
 import { CounterForm } from './CounterForm'
 import { Modal } from './Modal'
@@ -59,6 +59,7 @@ export function Home({ onOpenHistory }: { onOpenHistory: (id: string) => void })
         {counters.map((c) => {
           const ts = (taps.get(c.id) ?? []).map((t) => t.timestamp)
           const s = streaks(ts, now)
+          const today = countToday(ts, now)
           return (
             <section key={c.id} className="card" style={{ '--c': c.color } as React.CSSProperties}>
               <div className="card-head">
@@ -71,9 +72,20 @@ export function Home({ onOpenHistory }: { onOpenHistory: (id: string) => void })
               </div>
 
               <button className="tap" onClick={() => tap(c)} aria-label={`Add one to ${c.name}`}>
-                <span className="tap-count">{countToday(ts, now)}</span>
-                <span className="tap-label">tap to add +1</span>
+                <span className="tap-count">{today}</span>
+                <span className="tap-label">{c.goal ? `${c.goal.type === 'min' ? 'goal' : 'limit'} ${c.goal.target}` : 'tap to add +1'}</span>
               </button>
+
+              {c.goal && (
+                <p className={`goal ${goalMet(today, c.goal) ? 'ok' : 'miss'}`} role="status">
+                  {goalMet(today, c.goal) ? '✓' : '✗'}{' '}
+                  {c.goal.type === 'min'
+                    ? today >= c.goal.target ? 'Goal reached' : `${c.goal.target - today} to go`
+                    : today <= c.goal.target ? `${c.goal.target - today} left today` : `${today - c.goal.target} over the limit`}
+                  {' · '}
+                  <b>{goalStreak(ts, c.goal, Math.min(c.createdAt, ...ts), now)}</b> day goal streak
+                </p>
+              )}
 
               <div className="mini">
                 <span>
@@ -115,7 +127,7 @@ export function Home({ onOpenHistory }: { onOpenHistory: (id: string) => void })
           title="New counter"
           onClose={() => setAdding(false)}
           onSave={async (v) => {
-            await addCounter(v.name, v.color, v.icon)
+            await addCounter(v.name, v.color, v.icon, v.goal)
             setAdding(false)
           }}
         />
