@@ -45,11 +45,12 @@ export default function App() {
           <Settings />
         )}
       </main>
-      <nav className="tabbar">
+      <nav className="tabbar" aria-label="Main">
         {TABS.map((t) => (
           <button
             key={t.id}
             className={t.id === tab && !historyId ? 'on' : ''}
+            aria-current={t.id === tab && !historyId ? 'page' : undefined}
             onClick={() => {
               setHistoryId(null)
               setTab(t.id)

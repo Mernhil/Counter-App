@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { format } from 'date-fns'
+import { tapsToCsv } from '../csv'
 import { applyImport, exportData, planImport, type ImportPlan } from '../db'
 import { getLastBackup, loadTheme, saveTheme, setLastBackup, type ThemeChoice } from '../hooks'
 
@@ -23,6 +24,20 @@ export function Settings() {
     setLastBackup(now)
     setLast(now)
     setMessage(`Exported ${data.counters.length} counters and ${data.taps.length} taps.`)
+  }
+
+  /** A spreadsheet-friendly copy of the taps. It is not a backup (it cannot be imported), so it does not reset the backup reminder. */
+  async function doExportCsv() {
+    const data = await exportData()
+    // BOM so Excel reads the file as UTF-8 (emoji / accents in notes).
+    const blob = new Blob(['\ufeff', tapsToCsv(data.counters, data.taps)], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `life-stats-taps-${format(Date.now(), 'yyyy-MM-dd')}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    setMessage('Exported your taps as a CSV file for spreadsheets. It cannot be imported back; use "Export backup" for that.')
   }
 
   async function chooseFile(file: File) {
@@ -82,6 +97,9 @@ export function Settings() {
           </button>
           <button className="btn ghost" onClick={() => fileInput.current?.click()}>
             Import backup
+          </button>
+          <button className="btn ghost" onClick={doExportCsv}>
+            Export CSV (spreadsheet)
           </button>
           <input
             ref={fileInput}

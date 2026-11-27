@@ -14,6 +14,10 @@ db.version(1).stores({
 const uid = () => crypto.randomUUID()
 
 export const COLORS = ['#6c5ce7', '#e17055', '#00b894', '#0984e3', '#e84393', '#fdcb6e', '#00cec9', '#d63031']
+export const COLOR_NAMES: Record<string, string> = {
+  '#6c5ce7': 'Purple', '#e17055': 'Orange', '#00b894': 'Green', '#0984e3': 'Blue',
+  '#e84393': 'Pink', '#fdcb6e': 'Yellow', '#00cec9': 'Teal', '#d63031': 'Red',
+}
 export const ICONS = ['💧', '☕', '🚬', '🏃', '😴', '🍎', '💊', '🤧', '📱', '🎮', '🍺', '⭐']
 
 export async function addCounter(name: string, color: string, icon: string, goal?: Goal): Promise<Counter> {

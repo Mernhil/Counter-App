@@ -21,7 +21,7 @@ export function Heatmap({ timestamps, weeks = 26, now = Date.now() }: { timestam
   const height = 7 * (CELL + GAP)
   return (
     <div className="heatmap-scroll">
-      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label="Calendar heatmap">
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`Calendar heatmap of the last ${weeks} weeks: ${cells.reduce((a, c) => a + (c.future ? 0 : c.n), 0)} taps; hover a day for its count`}>
         {cells
           .filter((c) => !c.future)
           .map((c) => (

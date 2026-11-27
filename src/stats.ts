@@ -163,3 +163,26 @@ export function goalStreak(ts: Timestamps, goal: Goal, since: number, now = Date
   }
   return n
 }
+
+export interface Insights {
+  /** Hour of day (0-23) with the most taps; ties go to the earlier hour. */
+  peakHour: number
+  /** 0 = Monday ... 6 = Sunday; ties go to the earlier day. */
+  peakWeekday: number
+  /** Average time between consecutive taps, in ms. */
+  avgGapMs: number
+}
+
+/** Minimum number of taps before patterns are meaningful. */
+export const MIN_INSIGHT_TAPS = 5
+
+export function insights(ts: Timestamps): Insights | undefined {
+  if (ts.length < MIN_INSIGHT_TAPS) return undefined
+  const peak = (a: number[]) => a.indexOf(Math.max(...a))
+  const sorted = [...ts].sort((a, b) => a - b)
+  return {
+    peakHour: peak(byHour(ts)),
+    peakWeekday: peak(byWeekday(ts)),
+    avgGapMs: (sorted[sorted.length - 1] - sorted[0]) / (sorted.length - 1),
+  }
+}

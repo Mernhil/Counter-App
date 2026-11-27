@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averagePerDay, byHour, byWeekday, countToday, dailySeries, goalMet, goalStreak, streaks, trend7, weekVsLastWeek } from './stats'
+import { averagePerDay, byHour, byWeekday, countToday, dailySeries, goalMet, goalStreak, insights, streaks, trend7, weekVsLastWeek } from './stats'
 
 // Local-time helper; 2026-03-04 is a Wednesday.
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
@@ -104,5 +104,27 @@ describe('goals', () => {
 
   it('does not look back before `since`', () => {
     expect(goalStreak([], { type: 'max', target: 0 }, at(2026, 3, 3), NOW)).toBe(2)
+  })
+})
+
+describe('insights', () => {
+  it('needs a minimum number of taps', () => {
+    expect(insights([at(2026, 3, 4, 9), at(2026, 3, 4, 10)])).toBeUndefined()
+  })
+
+  it('finds peak hour, peak weekday and average gap', () => {
+    // Wed 4 Mar 9:00 x3, Thu 5 Mar 18:00, Thu 5 Mar 19:00
+    const ts = [at(2026, 3, 4, 9), at(2026, 3, 4, 9), at(2026, 3, 4, 9), at(2026, 3, 5, 18), at(2026, 3, 5, 19)]
+    const i = insights(ts)!
+    expect(i.peakHour).toBe(9)
+    expect(i.peakWeekday).toBe(2) // Wednesday (Mon=0)
+    expect(i.avgGapMs).toBe((34 * 3600_000) / 4) // Wed 9:00 -> Thu 19:00 = 34h over 4 gaps
+  })
+
+  it('breaks ties toward the earlier hour and day', () => {
+    const ts = [at(2026, 3, 4, 9), at(2026, 3, 4, 10), at(2026, 3, 5, 9), at(2026, 3, 5, 10), at(2026, 3, 6, 9)]
+    expect(insights(ts)!.peakHour).toBe(9)
+    const ts2 = [at(2026, 3, 4), at(2026, 3, 4), at(2026, 3, 5), at(2026, 3, 5), at(2026, 3, 6)]
+    expect(insights(ts2)!.peakWeekday).toBe(2)
   })
 })

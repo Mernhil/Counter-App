@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { COLORS, ICONS } from '../db'
+import { COLORS, COLOR_NAMES, ICONS } from '../db'
 import type { Goal } from '../types'
 import { Modal } from './Modal'
 
@@ -42,7 +42,7 @@ export function CounterForm({ title, initial, onSave, onClose, onDelete, onMoveU
               <button
                 type="button"
                 key={c}
-                aria-label={`Color ${c}`}
+                aria-label={`Color ${COLOR_NAMES[c] ?? c}`}
                 aria-pressed={c === color}
                 className={`swatch${c === color ? ' on' : ''}`}
                 style={{ background: c }}
@@ -55,7 +55,7 @@ export function CounterForm({ title, initial, onSave, onClose, onDelete, onMoveU
           Icon
           <div className="swatches">
             {ICONS.map((i) => (
-              <button type="button" key={i} aria-pressed={i === icon} className={`icon-pick${i === icon ? ' on' : ''}`} onClick={() => setIcon(i)}>
+              <button type="button" key={i} aria-label={`Icon ${i}`} aria-pressed={i === icon} className={`icon-pick${i === icon ? ' on' : ''}`} onClick={() => setIcon(i)}>
                 {i}
               </button>
             ))}

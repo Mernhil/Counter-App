@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { fmtNum, timeSince, WEEKDAYS } from '../format'
+import { fmtDuration, fmtNum, hourLabel, readableOn, timeSince, WEEKDAYS_LONG, WEEKDAYS } from '../format'
 import { useCounters, useNow, useTapsByCounter } from '../hooks'
 import {
   averagePerDay,
@@ -11,6 +11,8 @@ import {
   countThisWeek,
   countToday,
   dailySeries,
+  insights,
+  MIN_INSIGHT_TAPS,
   lastTapTime,
   streaks,
   trend7,
@@ -63,6 +65,8 @@ export function Stats() {
   const weekdays = byWeekday(ts).map((count, i) => ({ label: WEEKDAYS[i], count }))
   const wk = weekVsLastWeek(ts, now)
   const t7 = trend7(ts, now)
+  const ins = insights(ts)
+  const peakDay = series.reduce((a, d) => (d.count > a.count ? d : a), series[0])
 
   return (
     <div className="screen" style={{ '--c': counter.color } as React.CSSProperties}>
@@ -75,7 +79,7 @@ export function Stats() {
             role="tab"
             aria-selected={c.id === counter.id}
             className={`chip${c.id === counter.id ? ' on' : ''}`}
-            style={{ '--c': c.color } as React.CSSProperties}
+            style={{ '--c': c.color, '--on-c': readableOn(c.color) } as React.CSSProperties}
             onClick={() => setSelected(c.id)}
           >
             {c.icon} {c.name}
@@ -114,6 +118,25 @@ export function Stats() {
           </div>
         </div>
 
+        <div className="panel">
+          <h3>Patterns</h3>
+          {ins ? (
+            <ul className="insights">
+              <li>
+                You log {counter.name} most around <b>{hourLabel(ins.peakHour)}</b>.
+              </li>
+              <li>
+                Your busiest day is <b>{WEEKDAYS_LONG[ins.peakWeekday]}</b>.
+              </li>
+              <li>
+                On average there are <b>{fmtDuration(ins.avgGapMs)}</b> between taps.
+              </li>
+            </ul>
+          ) : (
+            <p className="muted">Log at least {MIN_INSIGHT_TAPS} taps to see patterns.</p>
+          )}
+        </div>
+
         <div className="panel wide">
           <div className="panel-head">
             <h3>Per day</h3>
@@ -123,6 +146,9 @@ export function Stats() {
               <option value={90}>90 days</option>
             </select>
           </div>
+          <p className="sr-only">
+            {`Taps per day over the last ${range} days: ${series.reduce((n, d) => n + d.count, 0)} in total, most on ${peakDay.label} (${peakDay.count}).`}
+          </p>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={series}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -136,6 +162,9 @@ export function Stats() {
 
         <div className="panel">
           <h3>Busiest hours</h3>
+          <p className="sr-only">
+            {ins ? `Most taps happen around ${hourLabel(ins.peakHour)}.` : 'Not enough taps for a summary yet.'}
+          </p>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={hours}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -149,6 +178,9 @@ export function Stats() {
 
         <div className="panel">
           <h3>Busiest days</h3>
+          <p className="sr-only">
+            {ins ? `Most taps happen on ${WEEKDAYS_LONG[ins.peakWeekday]}.` : 'Not enough taps for a summary yet.'}
+          </p>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={weekdays}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
